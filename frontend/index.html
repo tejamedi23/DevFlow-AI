@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DevFlowAI</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>DevFlow<span>AI</span></h1>
+    <nav id="nav">
+      <a href="#/setup" data-route="setup">Setup</a>
+      <a href="#/projects" data-route="projects">Projects</a>
+      <a href="#/approvals" data-route="approvals">Approvals <b id="pending" class="badge hidden">0</b></a>
+    </nav>
+    <span id="status" class="muted">connecting…</span>
+  </header>
+  <main id="view"></main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

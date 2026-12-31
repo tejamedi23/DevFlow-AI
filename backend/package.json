@@ -1,0 +1,16 @@
+{
+  "name": "devflow-backend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.json && node --test --test-timeout=120000 --disable-warning=ExperimentalWarning \"dist/backend/tests/*.test.js\"",
+    "start": "node --disable-warning=ExperimentalWarning dist/backend/src/main.js"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.3",
+    "typescript": "^6.0.3"
+  }
+}
