@@ -1,0 +1,17 @@
+{
+  "name": "devflow-ai",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Local-first multi-agent AI software engineering platform (Ollama only)",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "setup": "npm install --prefix backend",
+    "build": "npm run build --prefix backend",
+    "typecheck": "npm run typecheck --prefix backend",
+    "test": "npm run test --prefix backend",
+    "start": "npm run start --prefix backend",
+    "dev": "npm run build --prefix backend && npm run start --prefix backend"
+  }
+}
