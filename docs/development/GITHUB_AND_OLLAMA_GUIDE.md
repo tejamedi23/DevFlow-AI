@@ -109,5 +109,6 @@ Send me: your OS, `ollama --version`, `nvidia-smi` memory line, model names, how
 | "Only N MB RAM free" | Close programs, or lower `DEVFLOW_MIN_FREE_MEM_MB`. |
 | "could not produce valid output" | The model could not follow the format. Try a bigger model or a smaller requirement. |
 | "Missing or invalid token" | Open the exact link printed in the terminal. |
+| Tests or server fail with `EACCES`, or `npm test` seems to hang | A terminal sandbox (for example Antigravity's) blocks localhost. Run outside the sandbox. |
 | Port in use | Set `DEVFLOW_PORT` to another number. |
 | `Command not permitted` | The plan used a command DevFlowAI blocks (shells, deletes, installs, network). Reject the plan with feedback. |

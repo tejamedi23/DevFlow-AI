@@ -10,7 +10,8 @@
 | `npm test` (Node 22.23.5) | 29 / 29 pass |
 | Real UI in headless Chromium against the real server, fake Ollama behind it | full flow passes, no console or CSP errors |
 | **Live Ollama with a real model** | **NOT TESTED** (no Ollama in the build sandbox) |
-| Windows / macOS | **NOT TESTED** (built and tested on Linux) |
+| Windows 11, Node 22.20.0 (outside Antigravity's terminal sandbox) | 29 / 29 tests pass |
+| macOS | **NOT TESTED** |
 | Output quality of any real local model | **UNKNOWN** |
 
 The fake Ollama server exists in `backend/tests/` only. Production code has no mock responses.

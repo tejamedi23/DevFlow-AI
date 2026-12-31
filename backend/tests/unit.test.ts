@@ -33,11 +33,15 @@ test('paths: traversal, absolute, protected and secret paths are rejected', () =
 test('paths: symlinks cannot escape the workspace', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ws-')), outside = fs.mkdtempSync(path.join(os.tmpdir(), 'out-'));
   try {
-    fs.symlinkSync(outside, path.join(root, 'link'));
+    // Directory junctions need no special privilege on Windows; elsewhere this is an ordinary symlink.
+    fs.symlinkSync(outside, path.join(root, 'link'), process.platform === 'win32' ? 'junction' : 'dir');
     assert.throws(() => resolveInWorkspace(root, 'link/evil.txt'), { code: 'PATH_DENIED' });
-    fs.writeFileSync(path.join(outside, 'f.txt'), 'x'); fs.symlinkSync(path.join(outside, 'f.txt'), path.join(root, 'f.txt'));
-    assert.throws(() => resolveInWorkspace(root, 'f.txt'), { code: 'PATH_DENIED' });
     assert.ok(resolveInWorkspace(root, 'new/dir/ok.js').startsWith(fs.realpathSync(root)));
+    // File symlinks need admin rights or Developer Mode on Windows; skip that part when the OS refuses.
+    fs.writeFileSync(path.join(outside, 'f.txt'), 'x');
+    try { fs.symlinkSync(path.join(outside, 'f.txt'), path.join(root, 'f.txt')); }
+    catch (e) { if ((e as NodeJS.ErrnoException).code === 'EPERM') return; throw e; }
+    assert.throws(() => resolveInWorkspace(root, 'f.txt'), { code: 'PATH_DENIED' });
   } finally { fs.rmSync(root, { recursive: true, force: true }); fs.rmSync(outside, { recursive: true, force: true }); }
 });
 

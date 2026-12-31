@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
-import { makeApp, until } from './testkit.js';
+import { makeApp, until, awaitPlan } from './testkit.js';
 import { createApiServer } from '../src/api/server.js';
 
 const TOKEN = 'test-token-0123456789';
@@ -70,7 +70,7 @@ test('api: starting a run, plan approval endpoint, SSE stream and file reads', a
     const p = await (await s.call('/api/projects', { method: 'POST', body: { name: 'P' } })).json();
     assert.equal((await s.call(`/api/projects/${p.id}/runs`, { method: 'POST', body: { requirement: '   ' } })).status, 400);
     const run = await (await s.call(`/api/projects/${p.id}/runs`, { method: 'POST', body: { requirement: 'do it' } })).json();
-    await until(() => s.a.store.getRun(run.id)!.state === 'awaiting_plan_approval', 20_000, 'plan');
+    await awaitPlan(s.a, run.id);
     const detail = await (await s.call(`/api/runs/${run.id}`)).json();
     assert.equal(detail.artifacts.find((x: any) => x.type === 'ArchitecturePlan').content.architecture, 'arch');
 

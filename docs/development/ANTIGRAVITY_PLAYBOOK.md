@@ -14,7 +14,8 @@ Your hands-on parts: approve permission pop-ups for network commands (clone, ins
 1. Download `devflowai-repo.zip` from the Claude chat into your **Downloads** folder.
 2. Create an **empty** folder anywhere (for example `DevFlow-AI`) and open it as the workspace in Antigravity.
 3. Install **Git**, **Node.js 22.13 or newer (LTS)** and **Ollama** if you haven't (Prompt 1 will tell you what's missing).
-4. Permission pop-ups: when Antigravity asks to run `git clone`, `git push`, `npm install` or `ollama pull`, approve them. They need the network, so they leave its sandbox and ask first. That is normal.
+4. **Antigravity's terminal sandbox blocks `localhost` connections** (error `EACCES`), and DevFlowAI's tests and server use localhost. Commands in Prompts 4, 7 and U must run **outside the terminal sandbox**: approve the "run outside sandbox" request each time (or switch the sandbox off in Antigravity's settings while working on this project). Otherwise tests fail or appear to hang.
+5. Permission pop-ups: when Antigravity asks to run `git clone`, `git push`, `npm install` or `ollama pull`, approve them. They need the network, so they leave its sandbox and ask first. That is normal.
 
 ---
 
@@ -68,6 +69,7 @@ In the repository root run, in order, and show the real output of each:
 1. `npm run setup`
 2. `npm run typecheck`
 3. `npm test`
+IMPORTANT: the terminal sandbox blocks localhost (EACCES) and the tests use localhost. Run `npm test` OUTSIDE the terminal sandbox (ask me to approve). If it runs longer than 3 minutes, stop it and report.
 Expected: typecheck prints no errors, and the tests report 29 passing, 0 failing.
 
 If something fails: do NOT try to fix source code. Report the complete error output. (Fixing only an environment problem such as a missing tool is OK; tell me exactly what you changed.)
@@ -108,8 +110,8 @@ RULES: change NO source files in this step; never print the session token in you
 
 Goal: run DevFlowAI for real with Ollama and one tiny test project, then report what happened. Read docs/architecture/API_REFERENCE.md first.
 
-1. Start the server in the background: `npm run dev` from the repository root. Read the printed link; it ends with #token=<TOKEN>. Keep the server running.
-2. Using HTTP calls (header `x-devflow-token: <TOKEN>`), do:
+1. Start the server in the background OUTSIDE the terminal sandbox (the sandbox blocks localhost): `npm run dev` from the repository root. Read the printed link; it ends with #token=<TOKEN>. Keep the server running.
+2. Using HTTP calls (also outside the sandbox; header `x-devflow-token: <TOKEN>`), do:
    a. GET /api/health and GET /api/models. Report whether Ollama is reachable and the models listed.
    b. PUT /api/models/assignments assigning model qwen3.5:4b to all three tiers (light, coding, reasoning), numCtx 8192 each.
    c. POST /api/projects {"name":"slugify-test"}, then POST /api/projects/<id>/runs with the requirement:
@@ -123,11 +125,26 @@ End with `=== REPORT FOR CLAUDE ===`.
 ```
 Optional second pass for quality (only after the first one works): repeat with `qwen3.5:9b` for the `coding` and `reasoning` tiers and compare times.
 
+## Prompt 4-FIX: apply the first update (use this if Prompt 4 hung or showed 28 passing)
+Use this once, because your first kit is applied but not committed yet. Download the **new** `devflowai-repo.zip` first.
+```
+RULES: never commit to or push main; never delete files; never print secrets; stay on the branch chore/repository-foundation.
+
+1. Confirm `git branch --show-current` is chore/repository-foundation. Run `git status --short` and confirm that none of these are listed: .env, data/, node_modules, dist, *.sqlite, *.devflow-proposed. If any is, stop and report.
+2. Save the current state with a LOCAL commit only (do NOT push): `git add .` then `git commit -m "wip: initial DevFlowAI kit (local only)"`. If git asks for a name or email, tell me instead of inventing one.
+3. Unzip the NEWEST devflowai-repo.zip from my Downloads folder into a NEW temporary folder outside the repository (name it devflowai-kit-2; do not delete the old one). Then run `bash apply.sh <repository path> --update` from inside it (Git Bash on Windows).
+4. Run these OUTSIDE the terminal sandbox (it blocks localhost; ask me to approve): `npm run typecheck`, then `npm test`. If npm test runs longer than 3 minutes, stop it and report.
+5. Run `git status --short` and report. Do not commit again yet.
+
+Expected: typecheck clean; tests 29 pass, 0 fail.
+End with `=== REPORT FOR CLAUDE ===` containing real outputs.
+```
+
 ## Prompt U: apply an update that Claude gives you
 ```
 RULES: never commit to main; never delete files; use a non-main branch (create `update/<short-name>` from main if needed).
 
-Claude gave me a new `devflowai-repo.zip`. Unzip the newest one from my Downloads to a temporary folder outside the repository and run `bash apply.sh <repository path> --update` (Git Bash on Windows). First make sure `git status` is clean (tell me if it is not). Then run `npm run typecheck` and `npm test` and report. Do not commit until I say so.
+Claude gave me a new `devflowai-repo.zip`. Unzip the newest one from my Downloads to a temporary folder outside the repository and run `bash apply.sh <repository path> --update` (Git Bash on Windows). First make sure `git status` is clean (tell me if it is not). Then run `npm run typecheck` and `npm test` OUTSIDE the terminal sandbox (it blocks localhost) and report. Do not commit until I say so.
 End with `=== REPORT FOR CLAUDE ===`.
 ```
 

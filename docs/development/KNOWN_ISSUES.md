@@ -5,8 +5,12 @@
 
 ## Verification gaps
 1. Never run against a live Ollama or a real model.
-2. Not run on Windows or macOS (process-tree kill and spawning differ on Windows).
+2. Not run on macOS. On Windows 11 the unit, API and end-to-end tests pass, but nothing has been run with a live Ollama yet.
 3. Quality of 4B to 9B local models for multi-file code generation is unknown. Expect invalid JSON and wrong code at times; repair attempts and fix cycles reduce this, not remove it.
+
+## Seen on a real machine (Windows 11, Node 22.20.0)
+- Antigravity's terminal sandbox blocks `127.0.0.1` connections (`EACCES`). Tests, the server and Ollama calls must run outside it. Tests now fail within seconds with an explanation, and `npm test` has a 2-minute per-test timeout.
+- Creating file symlinks needs administrator rights or Developer Mode on Windows. The symlink test now uses a directory junction and skips the file-symlink part if the OS refuses.
 
 ## Limitations
 - No sandbox for approved commands (D-P05).

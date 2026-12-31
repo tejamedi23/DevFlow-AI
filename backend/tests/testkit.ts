@@ -47,8 +47,17 @@ export class FakeOllama {
   stop() { return new Promise<void>((r) => { this.server.closeAllConnections(); this.server.close(() => r()); }); }
 }
 
+/** Fails fast with a clear reason when the environment blocks localhost connections (for example a terminal sandbox). */
+export async function assertLoopbackWorks(url: string): Promise<void> {
+  try { await fetch(url + '/api/version', { signal: AbortSignal.timeout(3000) }); }
+  catch (e) {
+    throw new Error(`Localhost networking is blocked in this environment (${(e as Error).cause ?? (e as Error).message}). These tests start local servers. Run them outside any terminal sandbox (for example Antigravity's default sandbox).`);
+  }
+}
+
 export async function makeApp(overrides: Partial<Config> = {}) {
   const fake = await new FakeOllama().start();
+  try { await assertLoopbackWorks(fake.url); } catch (e) { await fake.stop(); throw e; }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'devflow-test-'));
   const cfg: Config = { ...loadConfig({ DEVFLOW_DATA_DIR: tmp, OLLAMA_HOST: fake.url, DEVFLOW_PORT: '0' }), minFreeMemMB: 0, commandTimeoutMs: 30_000, ...overrides };
   const store = new Store(':memory:');
@@ -67,4 +76,13 @@ export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export async function until<T>(fn: () => T | undefined | false, ms = 20_000, what = 'condition'): Promise<T> {
   const end = Date.now() + ms;
   for (;;) { const v = fn(); if (v) return v; if (Date.now() > end) throw new Error(`timeout waiting for ${what}`); await sleep(25); }
+}
+
+/** Waits for a run to reach plan approval, failing immediately (with the reason) if the run fails instead. */
+export function awaitPlan(a: { store: { getRun(id: string): { state: string; error: string | null } | undefined } }, runId: string, ms = 30_000) {
+  return until(() => {
+    const r = a.store.getRun(runId)!;
+    if (r.state === 'failed') throw new Error(`run failed before plan approval: ${r.error}`);
+    return r.state === 'awaiting_plan_approval' ? true : undefined;
+  }, ms, 'plan approval');
 }

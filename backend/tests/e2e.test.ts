@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { makeApp, until, type ChatBody } from './testkit.js';
+import { makeApp, until, awaitPlan, type ChatBody } from './testkit.js';
 import { TERMINAL } from '../../shared/contracts.js';
 
 type App = Awaited<ReturnType<typeof makeApp>>;
@@ -42,7 +42,7 @@ test('e2e: requirement → plan → approval → code → tests fail → debug �
   const a = await setup();
   try {
     const run = a.orch.startRun(a.project.id, 'Write an add function');
-    await until(() => a.store.getRun(run.id)!.state === 'awaiting_plan_approval', 30_000, 'plan');
+    await awaitPlan(a, run.id);
     assert.equal(fs.readdirSync(a.project.workspace).length, 0, 'nothing is written before plan approval');
     a.orch.decidePlan(run.id, true);
     const ap = approver(a, 'approved');
@@ -70,7 +70,7 @@ test('e2e: rejecting the plan with feedback re-plans; rejecting without feedback
   const a = await setup();
   try {
     const run = a.orch.startRun(a.project.id, 'Write an add function');
-    await until(() => a.store.getRun(run.id)!.state === 'awaiting_plan_approval', 30_000, 'plan');
+    await awaitPlan(a, run.id);
     a.orch.decidePlan(run.id, false, 'please be more detailed');
     await until(() => JSON.parse(a.store.latestArtifact(run.id, 'ArchitecturePlan')!.content).architecture === 'revised architecture' && a.store.getRun(run.id)!.state === 'awaiting_plan_approval', 30_000, 'revised plan');
     assert.equal(a.store.listArtifacts(run.id).filter((x) => x.type === 'RequirementSpec').length, 1, 'analysis is not repeated');
@@ -85,7 +85,7 @@ test('e2e: denying the test command fails the run honestly (no claim that tests 
   const a = await setup();
   try {
     const run = a.orch.startRun(a.project.id, 'x');
-    await until(() => a.store.getRun(run.id)!.state === 'awaiting_plan_approval', 30_000, 'plan');
+    await awaitPlan(a, run.id);
     a.orch.decidePlan(run.id, true);
     const ap = approver(a, 'denied');
     const done = await finished(a, run.id); ap.stop();
@@ -98,7 +98,7 @@ test('e2e: persistent failures stop after the fix-cycle limit and the report say
   const a = await setup(script({ fixable: false }), { maxFixCycles: 1 });
   try {
     const run = a.orch.startRun(a.project.id, 'x');
-    await until(() => a.store.getRun(run.id)!.state === 'awaiting_plan_approval', 30_000, 'plan');
+    await awaitPlan(a, run.id);
     a.orch.decidePlan(run.id, true);
     const ap = approver(a, 'approved');
     const done = await finished(a, run.id); ap.stop();
@@ -131,7 +131,7 @@ test('e2e: cancelling denies pending approvals and ends the run; restart marks a
   const a = await setup();
   try {
     const run = a.orch.startRun(a.project.id, 'x');
-    await until(() => a.store.getRun(run.id)!.state === 'awaiting_plan_approval', 30_000, 'plan');
+    await awaitPlan(a, run.id);
     a.orch.decidePlan(run.id, true);
     const pending = await until(() => a.store.listApprovals('pending')[0], 30_000, 'command approval');
     a.orch.cancel(run.id);
